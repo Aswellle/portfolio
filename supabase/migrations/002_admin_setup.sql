@@ -7,6 +7,7 @@ alter table public.contacts
   add column if not exists is_starred boolean not null default false;
 
 -- Allow authenticated (admin) to update contacts (mark read, star)
+drop policy if exists "authenticated_can_update_contacts" on public.contacts;
 create policy "authenticated_can_update_contacts"
   on public.contacts for update
   to authenticated
@@ -14,6 +15,7 @@ create policy "authenticated_can_update_contacts"
   with check (true);
 
 -- Allow authenticated (admin) to delete contacts
+drop policy if exists "authenticated_can_delete_contacts" on public.contacts;
 create policy "authenticated_can_delete_contacts"
   on public.contacts for delete
   to authenticated

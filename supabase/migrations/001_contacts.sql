@@ -23,12 +23,14 @@ grant select on public.contacts to authenticated;
 
 -- Allow anonymous inserts (contact form submissions)
 -- Uses TO clause — auth.role() is deprecated per Supabase skill guidelines
+drop policy if exists "anon_can_insert_contacts" on public.contacts;
 create policy "anon_can_insert_contacts"
   on public.contacts for insert
   to anon
   with check (true);
 
 -- Only authenticated users (you) can read contacts
+drop policy if exists "authenticated_can_read_contacts" on public.contacts;
 create policy "authenticated_can_read_contacts"
   on public.contacts for select
   to authenticated
