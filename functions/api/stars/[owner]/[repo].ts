@@ -69,8 +69,8 @@ function computeCacheTTL(upstream: Response, baseTTL: number): number {
 }
 
 export const onRequest: PagesFunction<Env, 'owner' | 'repo'> = async ({ params, waitUntil, env }) => {
-  // 动态路径段在运行时总是单个字符串
-   const { owner, repo } = params;
+  // 动态路径段在运行时总是单个字符串，但 workers-types 把它们声明为 string | string[]
+  const { owner, repo } = params as Record<'owner' | 'repo', string>;
   if (!SEGMENT_RE.test(owner) || !SEGMENT_RE.test(repo)) {
     return new Response(JSON.stringify({ stars: null, error: 'invalid repo path' }), {
       status: 400,
