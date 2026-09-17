@@ -16,6 +16,7 @@ export default function MessagesPanel({ supabase }: { supabase: SupabaseClient }
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [selected, setSelected] = useState<Contact | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
+  const [mobileView, setMobileView] = useState<MobileView>('list');
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
 
