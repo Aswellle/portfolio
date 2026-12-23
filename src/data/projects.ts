@@ -77,7 +77,6 @@ export const projects: Project[] = [
     langColor: '#3178C6',
     stars: 2,
     githubUrl: 'https://github.com/Aswellle/InstaDownloader',
-    liveUrl: 'https://github.com/Aswellle/InstaDownloader/releases/latest',
   },
   {
     id: 'wemedia-crawler',
