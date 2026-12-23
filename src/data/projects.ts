@@ -82,7 +82,7 @@ export const projects: Project[] = [
     id: 'wemedia-crawler',
     name: 'WeMediaCrawler',
     nameZh: '自媒体爬虫',
-    description: '多平台自媒体平台爬虫',
+    description: '多平台自媒体爬虫',
     longDesc: '🎯多平台自媒体数据爬虫—支持小红书、抖音、快手、B站、微博、贴吧、知乎媒体/评论，提供现代化WebUI可视化操作界面|Playwright+FastAPI',
     tags: ['Playwright', 'FastAPI', 'Python', 'WebUI'],
     lang: 'Python',
