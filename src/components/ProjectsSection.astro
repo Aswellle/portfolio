@@ -54,19 +54,22 @@ import ProjectCard from './ProjectCard.astro';
      nonForkReposUpdatedAt?: string;
    }
  
-   // 返回值：data 为解析后的 JSON；rateLimitRemaining 为 GitHub 剩余配额（null 表示未知）
-   async function fetchJson(url: string): Promise<{ data: Record<string, unknown> | null; rateLimitRemaining: number | null }> {
+   // 返回值：data 为解析后的 JSON；rateLimitRemaining 为 GitHub 剩余配额（null 表示未知）；
+   // retryAfterSeconds 为服务端建议的等待秒数（函数在失败时返回 Retry-After）
+   async function fetchJson(url: string): Promise<{ data: Record<string, unknown> | null; rateLimitRemaining: number | null; retryAfterSeconds: number | null }> {
      const controller = new AbortController();
      const timer = setTimeout(() => controller.abort(), timeoutMs);
      try {
-       const res = await fetch(url, { signal: controller.signal });
+       const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
        const remaining = res.headers.get('X-RateLimit-Remaining');
+       const retryAfter = res.ok ? NaN : parseInt(res.headers.get('Retry-After') ?? '', 10);
        return {
          data: res.ok ? await res.json() : null,
          rateLimitRemaining: remaining ? parseInt(remaining, 10) : null,
+         retryAfterSeconds: Number.isFinite(retryAfter) ? retryAfter : null,
        };
      } catch {
-       return { data: null, rateLimitRemaining: null };
+       return { data: null, rateLimitRemaining: null, retryAfterSeconds: null };
      } finally {
        clearTimeout(timer);
      }
@@ -147,15 +150,17 @@ import ProjectCard from './ProjectCard.astro';
  
    // 拉取最新数据；至少一项成功才返回新缓存。跨设备按 updatedAt 取新合并（本地缓存 vs 服务器），
    // 保证各设备都收敛到"最近一次更新 GitHub 数据的版本"。
-   // 返回 null 表示全部失败；rateLimitRemaining=0 表示已被限流。
-   async function fetchLatest(): Promise<{ cache: GithubCache; rateLimitRemaining: number | null } | null> {
+   // 返回 cache=null 表示全部失败；rateLimitRemaining=0 表示已被限流（即使全部失败也会返回）；
+   // retryAfterSeconds 为服务端建议的等待秒数（取各请求最大值）。
+   async function fetchLatest(): Promise<{ cache: GithubCache | null; rateLimitRemaining: number | null; retryAfterSeconds: number | null }> {
      const freshStars: Record<string, number> = {};
      const freshUpdatedAt: Record<string, string> = {};
      let ok = false;
      let minRemaining: number | null = null;
+     let retryAfterSeconds: number | null = null;
  
      const jobs = [...repoEls.keys()].map(async (repo) => {
-       const { data, rateLimitRemaining } = await fetchJson(`/api/stars/${repo}`);
+       const { data, rateLimitRemaining, retryAfterSeconds: retryAfter } = await fetchJson(`/api/stars/${repo}`);
        if (data && typeof data.stars === 'number' && typeof data.updatedAt === 'string') {
          freshStars[repo] = data.stars;
          freshUpdatedAt[repo] = data.updatedAt;
@@ -164,13 +169,16 @@ import ProjectCard from './ProjectCard.astro';
        if (rateLimitRemaining !== null && (minRemaining === null || rateLimitRemaining < minRemaining)) {
          minRemaining = rateLimitRemaining;
        }
-     });
+       if (retryAfter !== null && (retryAfterSeconds === null || retryAfter > retryAfterSeconds)) {
+         retryAfterSeconds = retryAfter;
+       }
+    });
  
      let nonForkRepos: number | undefined;
      let nonForkReposUpdatedAt: string | undefined;
      if (countEl) {
        jobs.push(
-         fetchJson('/api/profile').then(({ data, rateLimitRemaining }) => {
+         fetchJson('/api/profile').then(({ data, rateLimitRemaining, retryAfterSeconds: retryAfter }) => {
            if (data && typeof data.nonForkRepos === 'number' && typeof data.updatedAt === 'string') {
              nonForkRepos = data.nonForkRepos;
              nonForkReposUpdatedAt = data.updatedAt;
@@ -179,12 +187,15 @@ import ProjectCard from './ProjectCard.astro';
            if (rateLimitRemaining !== null && (minRemaining === null || rateLimitRemaining < minRemaining)) {
              minRemaining = rateLimitRemaining;
            }
+           if (retryAfter !== null && (retryAfterSeconds === null || retryAfter > retryAfterSeconds)) {
+             retryAfterSeconds = retryAfter;
+           }
          }),
        );
      }
  
      await Promise.all(jobs);
-     if (!ok) return null;
+     if (!ok) return { cache: null, rateLimitRemaining: minRemaining, retryAfterSeconds };
  
      const old = readCache();
      const merged: GithubCache = { at: Date.now(), stars: {}, updatedAt: {} };
@@ -213,7 +224,7 @@ import ProjectCard from './ProjectCard.astro';
        merged.nonForkReposUpdatedAt = old.nonForkReposUpdatedAt;
      }
  
-     return { cache: merged, rateLimitRemaining: minRemaining };
+     return { cache: merged, rateLimitRemaining: minRemaining, retryAfterSeconds };
    }
  
    let fetching = false;
@@ -228,7 +239,7 @@ import ProjectCard from './ProjectCard.astro';
    }
  
    // 指数退避：第 1 次 30s，第 2 次 60s，第 3 次 120s（RETRY_BASE_MS × 2^(n-1)）
-   function scheduleRetry(): void {
+   function scheduleRetry(delayMs?: number): void {
      if (retryCount >= MAX_RETRIES) {
        // 已达重试上限 → 放弃，等下次页面加载 / 焦点恢复 / 定时检查再试
        retryCount = 0;
@@ -236,7 +247,7 @@ import ProjectCard from './ProjectCard.astro';
      }
      retryCount++;
      clearRetryTimer();
-     const delay = RETRY_BASE_MS * Math.pow(2, retryCount - 1);
+     const delay = delayMs ?? RETRY_BASE_MS * Math.pow(2, retryCount - 1);
      retryTimer = setTimeout(refresh, delay);
    }
  
@@ -244,21 +255,23 @@ import ProjectCard from './ProjectCard.astro';
      if (fetching) return;
      fetching = true;
      fetchLatest()
-       .then((result) => {
-         if (result) {
+       .then(({ cache, rateLimitRemaining, retryAfterSeconds }) => {
+         if (cache) {
            retryCount = 0;
            clearRetryTimer();
-           applyCache(result.cache);
-           writeCache(result.cache);
-           // 已被限流（剩余配额=0）→ 不重试，等定时窗口自然恢复
-           if (result.rateLimitRemaining === 0) {
-             retryCount = 0;
-           }
-         } else {
-           scheduleRetry();
+           applyCache(cache);
+           writeCache(cache);
+         }
+         // 已被限流（剩余配额=0）→ 不重试，等定时窗口自然恢复（即使本次全部失败也生效）
+         if (rateLimitRemaining === 0) {
+           retryCount = 0;
+           clearRetryTimer();
+         } else if (!cache) {
+           // 服务端给了 Retry-After（限流窗口）时按它等待，而非指数退避，避免持续撞击限流墙
+           scheduleRetry(retryAfterSeconds !== null ? retryAfterSeconds * 1000 : undefined);
          }
        })
-       .catch(scheduleRetry)
+       .catch(() => scheduleRetry())
        .finally(() => {
          fetching = false;
        });
