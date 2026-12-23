@@ -55,34 +55,68 @@ function escapeHtml(value: string): string {
   });
 }
 
+function formatBeijingTime(date: Date): string {
+  const parts = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${get('year')}/${get('month')}/${get('day')} ${get('hour')}:${get('minute')}（北京时间）`;
+}
+
+function messageExcerpt(message: string, max: number): string {
+  const flat = message.replace(/\s+/g, ' ').trim();
+  return flat.length > max ? `${flat.slice(0, max)}…` : flat;
+}
+
 function buildEmailHtml(data: { name: string; email: string; message: string; time: string }): string {
   const name = escapeHtml(data.name);
   const email = escapeHtml(data.email);
   const message = escapeHtml(data.message).replace(/\n/g, '<br />');
+  const preheader = escapeHtml(messageExcerpt(data.message, 90));
+  const replyHref = `mailto:${email}?subject=${encodeURIComponent('Re: 你的作品集留言')}`;
   return `<!doctype html>
 <html lang="zh-CN">
-  <body style="margin:0;padding:24px;background:#F7F4EE;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC',sans-serif;color:#1F1B16;">
-    <div style="max-width:560px;margin:0 auto;background:#FDFBF7;border:1px solid #DED5C6;border-radius:12px;padding:24px;">
-      <p style="margin:0 0 4px;font-size:12px;color:#6E655A;letter-spacing:.02em;">Aswellle · 作品集联系表单</p>
-      <h1 style="margin:0 0 16px;font-size:18px;line-height:1.4;color:#1F1B16;">收到一条新消息</h1>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
+    <title>作品集联系 · 新消息</title>
+  </head>
+  <body style="margin:0;padding:16px;background:#F5F5F7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1D1D1F;-webkit-text-size-adjust:100%;">
+    <!-- 收件箱预览文本 -->
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${preheader}</div>
+    <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #E4E4E7;border-radius:12px;padding:24px;box-sizing:border-box;">
+      <p style="margin:0 0 6px;font-size:12px;line-height:1.5;color:#6E6E73;">Aswellle · 作品集</p>
+      <h1 style="margin:0 0 18px;font-size:20px;line-height:1.4;font-weight:600;color:#1D1D1F;">收到一条新消息</h1>
+
       <table role="presentation" style="width:100%;border-collapse:collapse;font-size:14px;line-height:1.6;">
         <tr>
-          <td style="padding:4px 0;color:#6E655A;width:64px;">称呼</td>
-          <td style="padding:4px 0;color:#1F1B16;">${name}</td>
+          <td style="padding:4px 0;color:#6E6E73;width:56px;vertical-align:top;">称呼</td>
+          <td style="padding:4px 0;color:#1D1D1F;word-break:break-word;">${name}</td>
         </tr>
         <tr>
-          <td style="padding:4px 0;color:#6E655A;">邮箱</td>
-          <td style="padding:4px 0;"><a href="mailto:${email}" style="color:#B45309;text-decoration:none;">${email}</a></td>
+          <td style="padding:4px 0;color:#6E6E73;vertical-align:top;">邮箱</td>
+          <td style="padding:4px 0;word-break:break-all;"><a href="mailto:${email}" style="color:#2563EB;text-decoration:none;">${email}</a></td>
         </tr>
         <tr>
-          <td style="padding:4px 0;color:#6E655A;">时间</td>
-          <td style="padding:4px 0;color:#1F1B16;">${escapeHtml(data.time)}</td>
+          <td style="padding:4px 0;color:#6E6E73;vertical-align:top;">时间</td>
+          <td style="padding:4px 0;color:#1D1D1F;">${escapeHtml(data.time)}</td>
         </tr>
       </table>
-      <div style="margin:16px 0 0;padding-top:16px;border-top:1px solid #DED5C6;font-size:14px;line-height:1.7;color:#1F1B16;">
-        ${message}
+
+      <div style="margin:16px 0 0;padding:16px;background:#FAFAFA;border:1px solid #E4E4E7;border-radius:8px;">
+        <p style="margin:0 0 8px;font-size:12px;line-height:1.5;color:#6E6E73;">消息内容</p>
+        <div style="font-size:15px;line-height:1.75;color:#1D1D1F;word-break:break-word;">${message}</div>
       </div>
-      <p style="margin:20px 0 0;font-size:12px;color:#6E655A;">直接回复此邮件即可联系对方。消息已同步保存到管理后台。</p>
+
+      <div style="margin:20px 0 0;">
+        <a href="${replyHref}" style="display:inline-block;padding:10px 18px;background:#2563EB;color:#FFFFFF;font-size:14px;font-weight:500;line-height:1.4;text-decoration:none;border-radius:8px;">回复 ${name}</a>
+      </div>
+
+      <p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #E4E4E7;font-size:12px;line-height:1.6;color:#6E6E73;">也可以直接回复此邮件联系对方。消息已同步保存到管理后台。</p>
     </div>
   </body>
 </html>`;
@@ -90,7 +124,7 @@ function buildEmailHtml(data: { name: string; email: string; message: string; ti
 
 function buildEmailText(data: { name: string; email: string; message: string; time: string }): string {
   return [
-    'Aswellle · 作品集联系表单',
+    'Aswellle · 作品集',
     '',
     '收到一条新消息',
     `称呼：${data.name}`,
@@ -109,8 +143,10 @@ async function sendNotificationEmail(
   data: { name: string; email: string; message: string }
 ): Promise<boolean> {
   const to = env.CONTACT_TO_EMAIL?.trim() || DEFAULT_NOTIFY_TO;
-  const time = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
-  const subject = `[作品集联系] ${data.name}`.replace(/[\r\n]+/g, ' ').slice(0, 180);
+  const time = formatBeijingTime(new Date());
+  const subject = `[作品集联系] ${data.name}：${messageExcerpt(data.message, 32)}`
+    .replace(/[\r\n]+/g, ' ')
+    .slice(0, 180);
   const text = buildEmailText({ ...data, time });
   const html = buildEmailHtml({ ...data, time });
 
@@ -147,7 +183,7 @@ async function sendNotificationEmail(
   // 兜底通道：Resend（无需域名；免费版 onboarding@resend.dev 仅能发往注册邮箱）
   const resendKey = env.RESEND_API_KEY?.trim();
   if (resendKey) {
-    const resendFrom = env.RESEND_FROM_EMAIL?.trim() || 'Portfolio Contact <onboarding@resend.dev>';
+    const resendFrom = env.RESEND_FROM_EMAIL?.trim() || 'Aswellle 作品集 <onboarding@resend.dev>';
     try {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
