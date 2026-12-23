@@ -70,8 +70,8 @@ export const projects: Project[] = [
   {
     id: 'instadownloader',
     name: 'InstaDownloader',
-    description: '本地优先的 Instagram 媒体归档工具',
-    longDesc: 'Instagram 媒体存档器——下载帖子、轮播图、Reels 及个人资料至您自己的硬盘。无需登录，应用内浏览，批量下载。设计上以匿名优先。Instagram media archiver — download posts, carousels, Reels & profiles to your own disk. No login required, in-app browsing, batch downloads. Anonymous-first by design.',
+    description: 'Instagram媒体存档器— 下载帖子、轮播图、Reels 及个人资料至您自己的硬盘',
+    longDesc: '无需登录，应用内浏览，批量下载。设计上以匿名优先：公开内容一律匿名获取，账号不进入任何请求路径；图片与视频缓存到本机，CDN 链接过期后依然可见。支持帖子、轮播图、Reels 与用户主页，批量下载按 用户名/日期/类型 自动归档。',
     tags: ['Electron 44', 'React 19', 'Zustand', 'Tailwind v4', 'Python'],
     lang: 'TypeScript',
     langColor: '#3178C6',
