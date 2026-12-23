@@ -1,84 +1,91 @@
 ---
+import { projects } from '../data/projects';
+
+const stats = [
+  { num: '19', label: '开源仓库', live: 'repos' },
+  { num: '6', label: '主要项目' },
+  { num: '4', label: '编程语言' },
+];
 ---
 
-<section class="relative min-h-dvh flex flex-col items-center justify-center px-5 overflow-hidden gradient-bg">
-  <!-- Decorative blobs (subtle, light mode) -->
-  <div aria-hidden="true" class="absolute inset-0 pointer-events-none overflow-hidden">
-    <div class="absolute -top-16 -right-16 w-[280px] h-[280px] sm:w-[600px] sm:h-[600px] rounded-full
-                bg-gradient-to-br from-blue-100 to-violet-100 opacity-60 blur-3xl animate-float"></div>
-    <div class="absolute -bottom-12 -left-12 w-[240px] h-[240px] sm:w-[500px] sm:h-[500px] rounded-full
-                bg-gradient-to-tr from-cyan-100 to-blue-100 opacity-50 blur-3xl animate-float"
-         style="animation-delay:3s"></div>
+<section class="min-h-dvh flex items-center px-5 sm:px-6 pt-24 pb-16">
+  <div class="max-w-5xl mx-auto w-full grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-16 items-center">
+
+    <!-- 左：介绍 -->
+    <div>
+      <p class="inline-flex items-center gap-2 text-sm text-text-muted animate-fade-up">
+        <span class="w-1.5 h-1.5 rounded-full bg-positive" aria-hidden="true"></span>
+        开放协作 · 欢迎交流
+      </p>
+
+      <h1 class="mt-5 text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.12] tracking-tight text-text animate-fade-up"
+          style="animation-delay:40ms">
+        你好，我是<br/>Aswellle
+      </h1>
+
+      <p class="mt-4 text-lg sm:text-xl text-text-secondary animate-fade-up"
+         style="animation-delay:80ms">
+        独立开发者 · 开源爱好者 · AI 工具构建者
+      </p>
+
+      <p class="mt-4 text-base text-text-muted max-w-md leading-relaxed animate-fade-up"
+         style="animation-delay:120ms">
+        专注于隐私优先的本地化工具，面向开发者生态，用代码解决真实问题。
+      </p>
+
+      <div class="mt-8 flex flex-col xs:flex-row gap-3 animate-fade-up" style="animation-delay:160ms">
+        <a href="#projects"
+           class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-lg text-sm font-medium
+                  bg-text text-bg hover:bg-text-secondary active:scale-[0.98]
+                  transition-colors duration-150">
+          浏览我的项目
+        </a>
+        <a href="#about"
+           class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-lg text-sm font-medium
+                  text-text-secondary bg-bg-surface border border-border
+                  hover:border-border-strong hover:text-text active:scale-[0.98]
+                  transition-colors duration-150">
+          了解我
+        </a>
+      </div>
+
+      <dl class="mt-10 flex items-center gap-8 sm:gap-12 animate-fade-up" style="animation-delay:200ms">
+        {stats.map(({ num, label, live }) => (
+          <div>
+            <dt class="text-xs text-text-muted">{label}</dt>
+            <dd class="mt-1 font-mono text-2xl text-text tabular-nums"
+                data-repo-count={live === 'repos' ? '' : undefined}>{num}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+
+    <!-- 右：项目清单预览（真实数据） -->
+    <div class="rounded-xl border border-border bg-bg-surface shadow-card overflow-hidden animate-fade-up"
+         style="animation-delay:120ms">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-border">
+        <span class="font-mono text-xs text-text-muted">projects.ts</span>
+        <span class="font-mono text-xs text-text-muted tabular-nums">6 项</span>
+      </div>
+      <ul role="list" class="divide-y divide-border/70">
+        {projects.map((p, i) => (
+          <li class="flex items-center gap-3 px-4 py-3">
+            <span class="font-mono text-[11px] text-text-muted tabular-nums w-5">{String(i + 1).padStart(2, '0')}</span>
+            <span class="w-2 h-2 rounded-full flex-shrink-0" style={`background:${p.langColor}`} aria-hidden="true"></span>
+            <span class="text-sm text-text flex-1 truncate">{p.name}</span>
+            <span class="hidden xs:inline font-mono text-[11px] text-text-muted">{p.lang}</span>
+            <span data-stars-repo={p.githubUrl.replace(/^https:\/\/github\.com\//, '')}
+                  class="inline-flex items-center gap-1 text-xs text-text-muted">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+              </svg>
+              <span data-stars-value class={p.stars > 0 ? 'font-mono tabular-nums' : 'hidden'}>{p.stars > 0 ? p.stars : ''}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+
   </div>
-
-  <div class="relative z-10 text-center max-w-3xl mx-auto pt-16 sm:pt-20 px-1">
-    <!-- 状态标签 -->
-    <div class="inline-flex items-center gap-2 px-4 py-1.5 mb-8 rounded-full
-                bg-white border border-border shadow-card text-sm text-text-muted
-                animate-fade-up">
-      <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true"></span>
-      开放协作 · 欢迎交流
-    </div>
-
-    <!-- 主标题 -->
-    <h1 class="text-4xl sm:text-6xl lg:text-7xl font-bold leading-[1.1] tracking-tight animate-fade-up"
-        style="animation-delay:0.1s">
-      <span class="text-text">你好，我是</span><br/>
-      <span class="gradient-text">Aswellle</span>
-    </h1>
-
-    <p class="mt-4 text-base sm:text-xl lg:text-2xl text-text-secondary font-light animate-fade-up"
-       style="animation-delay:0.2s">
-      独立开发者 · 开源爱好者 · AI 工具构建者
-    </p>
-
-    <p class="mt-4 text-base text-text-muted max-w-xl mx-auto leading-relaxed animate-fade-up"
-       style="animation-delay:0.3s">
-      专注于隐私优先的本地化工具，面向开发者生态，用代码解决真实问题。
-    </p>
-
-    <!-- CTA 按钮 -->
-    <div class="mt-8 sm:mt-10 flex flex-col xs:flex-row flex-wrap items-center justify-center gap-3 sm:gap-4 animate-fade-up"
-         style="animation-delay:0.4s">
-      <a href="#projects"
-         class="w-full xs:w-auto px-7 py-3.5 rounded-2xl text-sm font-semibold text-white
-                bg-gradient-to-r from-accent to-accent-purple
-                shadow-lg shadow-blue-200 min-h-[48px] flex items-center justify-center
-                active:scale-95 transition-all duration-200">
-        浏览我的项目
-      </a>
-      <a href="#about"
-         class="w-full xs:w-auto px-7 py-3.5 rounded-2xl text-sm font-semibold text-text-secondary
-                bg-white border border-border shadow-card min-h-[48px] flex items-center justify-center
-                active:scale-95 transition-all duration-200">
-        了解我 →
-      </a>
-    </div>
-
-    <!-- 统计数字 -->
-    <div class="mt-10 sm:mt-16 flex items-center justify-center gap-6 sm:gap-16 animate-fade-up"
-         style="animation-delay:0.5s">
-      {[
-        { num: '13', label: '开源仓库' },
-        { num: '6', label: '主要项目' },
-        { num: '5', label: '编程语言' },
-      ].map(({ num, label }) => (
-        <div class="text-center">
-          <div class="text-3xl font-bold gradient-text">{num}</div>
-          <div class="text-xs text-text-muted mt-1">{label}</div>
-        </div>
-      ))}
-    </div>
-  </div>
-
-  <!-- 向下滚动提示 -->
-  <a href="#projects" aria-label="继续浏览开源项目"
-     class="absolute bottom-5 sm:bottom-8 left-1/2 -translate-x-1/2
-            flex flex-col items-center gap-1.5 text-text-dim hover:text-accent
-            active:scale-95 transition-all duration-200 min-w-[44px] min-h-[44px]">
-    <span class="text-xs tracking-wide">继续浏览</span>
-    <svg class="w-5 h-5 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 9l-7 7-7-7"/>
-    </svg>
-  </a>
 </section>

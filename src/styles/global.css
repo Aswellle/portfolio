@@ -1,83 +1,72 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --accent: #2563EB;
-  --accent-purple: #7C3AED;
+  --accent: #B45309;
+  --accent-hover: #92400E;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  background: #F7F4EE;
+  color: #1F1B16;
+  line-break: strict;
   scroll-behavior: smooth;
 }
 
-html { background: #F5F5F7; color: #1D1D1F; }
-
 body {
-  font-family: 'Noto Sans SC', 'Inter', system-ui, sans-serif;
+  font-family: 'Noto Sans SC', system-ui, sans-serif;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
 
-::selection { background: rgba(37,99,235,0.15); color: #1D1D1F; }
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+::selection { background: rgba(180, 83, 9, 0.16); color: #1F1B16; }
 ::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: #F5F5F7; }
-::-webkit-scrollbar-thumb { background: #D1D1D6; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #2563EB; }
-:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; border-radius: 6px; }
+::-webkit-scrollbar-track { background: #F7F4EE; }
+::-webkit-scrollbar-thumb { background: #D8CFC0; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #B45309; }
+:focus-visible { outline: 2px solid #B45309; outline-offset: 2px; border-radius: 6px; }
 
-/* Gradient text */
-.gradient-text {
-  background: linear-gradient(135deg, #2563EB 0%, #7C3AED 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* Animated gradient background */
-.gradient-bg {
-  background: linear-gradient(270deg, #EFF6FF, #F5F3FF, #EFF6FF, #F0FDF4);
-  background-size: 400% 400%;
-  animation: gradientX 12s ease infinite;
-}
-
-/* Bento card base */
-.bento-card {
-  background: #FFFFFF;
-  border-radius: 24px;
-  border: 1px solid #E4E4E7;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
-  transition: box-shadow 0.25s ease, transform 0.25s cubic-bezier(0.16,1,0.3,1);
+/* Raised surface: quiet hairline, no lift or glow */
+.surface-card {
+  background: #FDFBF7;
+  border-radius: 12px;
+  border: 1px solid #DED5C6;
+  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
   overflow: hidden;
 }
-.bento-card:hover {
-  box-shadow: 0 4px 12px rgba(0,0,0,0.10), 0 12px 32px rgba(0,0,0,0.06);
-  transform: translateY(-2px);
+.surface-card:hover {
+  border-color: #C9BEAB;
 }
 
-/* Scroll reveal */
-.reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.55s cubic-bezier(0.16,1,0.3,1), transform 0.55s cubic-bezier(0.16,1,0.3,1); }
-.reveal.visible { opacity: 1; transform: translateY(0); }
-.stagger-1 { transition-delay: 0.08s; }
-.stagger-2 { transition-delay: 0.16s; }
-.stagger-3 { transition-delay: 0.24s; }
-.stagger-4 { transition-delay: 0.32s; }
-.stagger-5 { transition-delay: 0.40s; }
+/* Touch tap feedback on project cards (no hover on touch devices) */
+.project-card.card-tapped {
+  border-color: #C9BEAB;
+}
 
 /* Tech tag */
 .tech-tag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
   font-family: 'JetBrains Mono', monospace;
-  background: #F5F5F7;
-  color: #3F3F46;
-  border: 1px solid #E4E4E7;
-  transition: background 0.15s, color 0.15s;
+  background: transparent;
+  color: #6E655A;
+  border: 1px solid #DED5C6;
+  transition: color 150ms var(--ease), border-color 150ms var(--ease);
 }
-.tech-tag:hover { background: rgba(37,99,235,0.08); color: #2563EB; border-color: rgba(37,99,235,0.2); }
+.tech-tag:hover { color: #1F1B16; border-color: #C9BEAB; }
 
 /* ── Mobile base ───────────────────────────────────── */
 /* Remove 300ms tap delay everywhere */
@@ -85,7 +74,7 @@ a, button, [role="button"], input, label, select, textarea {
   touch-action: manipulation;
 }
 /* iOS tap highlight */
-* { -webkit-tap-highlight-color: rgba(37,99,235,0.08); }
+* { -webkit-tap-highlight-color: rgba(180, 83, 9, 0.10); }
 /* Momentum scrolling */
 html { -webkit-overflow-scrolling: touch; }
 
@@ -108,9 +97,9 @@ header.site-header {
   * { scrollbar-width: none; }
 }
 
-/* Smooth bento-card hover – no transform on touch (prevents sticky hover) */
+/* No hover lift on touch */
 @media (hover: none) {
-  .bento-card:hover { transform: none; box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04); }
+  .surface-card:hover { border-color: #DED5C6; }
 }
 
 /* Mobile nav open — prevent background scroll */
@@ -134,5 +123,4 @@ body.nav-open { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-  .reveal { opacity: 1; transform: none; }
 }

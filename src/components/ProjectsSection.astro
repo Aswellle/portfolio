@@ -3,28 +3,30 @@ import { projects } from '../data/projects';
 import ProjectCard from './ProjectCard.astro';
 ---
 
-<section id="projects" class="py-16 sm:py-24 px-5 sm:px-6">
+<section id="projects" class="py-20 sm:py-28 px-5 sm:px-6">
   <div class="max-w-5xl mx-auto">
-    <div class="reveal mb-12">
-      <span class="text-xs font-mono text-accent tracking-widest uppercase font-medium">开源项目</span>
-      <h2 class="mt-2 text-3xl font-bold text-text">我正在构建的东西</h2>
-      <p class="mt-3 text-text-muted max-w-xl">
+    <div class="mb-8">
+      <div class="flex items-baseline gap-3">
+        <span class="font-mono text-xs text-text-muted tabular-nums">01</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-text">我正在构建的东西</h2>
+      </div>
+      <p class="mt-3 text-text-muted max-w-xl leading-relaxed">
         每个项目都是为了解决一个我自己遇到的真实问题——本地优先、隐私友好、面向所有开发者。
       </p>
     </div>
 
-    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
       {projects.map((project, i) => (
         <ProjectCard project={project} index={i} />
       ))}
     </div>
 
-    <div class="mt-10 text-center reveal stagger-5">
+    <div class="mt-10 text-center">
       <a href="https://github.com/Aswellle?tab=repositories" target="_blank" rel="noopener noreferrer"
-         class="inline-flex items-center gap-2 text-sm text-text-muted hover:text-accent transition-colors duration-200">
+         class="inline-flex items-center gap-2 text-sm text-text-muted hover:text-text transition-colors duration-150">
         查看全部 <span data-repo-count>19</span> 个仓库
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
         </svg>
       </a>
     </div>
@@ -107,44 +109,43 @@ import ProjectCard from './ProjectCard.astro';
        : `更新于 ${d.getMonth() + 1}月${d.getDate()}日 ${time}`;
    }
  
-   // 收集所有项目卡片（每张卡片都带 data-stars-repo；徽章始终显示，0 星时仅数字隐藏）
-   const repoEls = new Map<string, HTMLElement>();
+   // 收集所有项目卡片与首屏预览（同一 repo 可能有多处展示；徽章始终显示，0 星时仅数字隐藏）
+   const repoEls = new Map<string, HTMLElement[]>();
    document.querySelectorAll<HTMLElement>('[data-stars-repo]').forEach((el) => {
      const repo = el.dataset.starsRepo;
-     if (repo) repoEls.set(repo, el);
+     if (!repo) return;
+     const list = repoEls.get(repo) ?? [];
+     list.push(el);
+     repoEls.set(repo, list);
    });
-   const countEl = document.querySelector<HTMLElement>('[data-repo-count]');
- 
+   const countEls = document.querySelectorAll<HTMLElement>('[data-repo-count]');
+
    function applyCache(cache: GithubCache): void {
-     repoEls.forEach((el, repo) => {
-       const stars = cache.stars[repo];
-       if (typeof stars === 'number') {
-         const valueEl = el.querySelector<HTMLElement>('[data-stars-value]');
-         if (valueEl) {
-           if (stars >= 1) {
-             valueEl.textContent = String(stars);
-             valueEl.classList.remove('hidden');
-           } else {
-             // 0 星：徽章照常显示，仅不显示星标数字
-             valueEl.textContent = '';
-             valueEl.classList.add('hidden');
+     repoEls.forEach((els, repo) => {
+       els.forEach((el) => {
+         const stars = cache.stars[repo];
+         if (typeof stars === 'number') {
+           const valueEl = el.querySelector<HTMLElement>('[data-stars-value]');
+           if (valueEl) {
+             if (stars >= 1) {
+               valueEl.textContent = String(stars);
+               valueEl.classList.remove('hidden');
+             } else {
+               // 0 星：徽章照常显示，仅不显示星标数字
+               valueEl.textContent = '';
+               valueEl.classList.add('hidden');
+             }
            }
          }
-       }
-       const updatedAt = cache.updatedAt[repo];
-       if (updatedAt) {
-         let ts = el.parentElement?.querySelector<HTMLElement>('[data-stars-updated]');
-         if (!ts) {
-           ts = document.createElement('span');
-           ts.className = 'text-[10px] text-text-dim leading-none mt-0.5';
-           ts.setAttribute('data-stars-updated', '');
-           el.after(ts);
+         const updatedAt = cache.updatedAt[repo];
+         if (updatedAt) {
+           const ts = el.parentElement?.querySelector<HTMLElement>('[data-stars-updated]');
+           if (ts) ts.textContent = formatUpdatedAt(updatedAt);
          }
-         ts.textContent = formatUpdatedAt(updatedAt);
-       }
+       });
      });
-     if (countEl && typeof cache.nonForkRepos === 'number') {
-       countEl.textContent = String(cache.nonForkRepos);
+     if (typeof cache.nonForkRepos === 'number') {
+       countEls.forEach((el) => { el.textContent = String(cache.nonForkRepos); });
      }
    }
  
@@ -176,7 +177,7 @@ import ProjectCard from './ProjectCard.astro';
  
      let nonForkRepos: number | undefined;
      let nonForkReposUpdatedAt: string | undefined;
-     if (countEl) {
+     if (countEls.length > 0) {
        jobs.push(
          fetchJson('/api/profile').then(({ data, rateLimitRemaining, retryAfterSeconds: retryAfter }) => {
            if (data && typeof data.nonForkRepos === 'number' && typeof data.updatedAt === 'string') {
@@ -299,7 +300,7 @@ import ProjectCard from './ProjectCard.astro';
    // 网络恢复时刷新（移动网络断续、切换 WiFi 等场景）
    window.addEventListener('online', refresh);
  
-   // 移动端（无 hover 设备）点按卡片：显示与桌面悬停一致的常驻反馈（左侧渐变边线 + 标题变色）。
+   // 移动端（无 hover 设备）点按卡片：以边框高亮作为常驻反馈。
    // 同一时刻至多一张卡片保持高亮；再次点按该卡片或点按页面其他位置即清除。
    // 桌面设备不挂载此逻辑（matchMedia 门控），视觉规则由 CSS 侧 @media (hover:none) 兜底。
    if (window.matchMedia('(hover: none)').matches) {
