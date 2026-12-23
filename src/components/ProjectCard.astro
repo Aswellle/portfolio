@@ -3,52 +3,72 @@ import type { Project } from '../data/projects';
 
 export interface Props { project: Project; index?: number; }
 const { project, index = 0 } = Astro.props;
+const delay = `${0.06 + index * 0.07}s`;
 // owner/repo 用于客户端经同源 /api/stars 实时刷新星标（见 ProjectsSection.astro 脚本）
 const githubRepo = project.githubUrl.replace(/^https:\/\/github\.com\//, '');
 ---
 
-<article class="surface-card relative flex flex-col h-full project-card">
+<article
+  class="bento-card reveal relative flex flex-col h-full cursor-pointer group project-card"
+  style={`transition-delay:${delay}`}
+>
+  <!-- 左侧渐变竖线条：
+       桌面（hover 设备）→ group-hover 悬停显示；
+       移动端（无 hover）→ 点击卡片后常驻显示（card-tapped 类由点击事件驱动，
+       再点一下或点页面其他位置即清除） -->
+  <div class="absolute left-0 inset-y-0 w-1 bg-gradient-to-b from-accent to-accent-purple
+              opacity-0 [@media(hover:hover)]:group-hover:opacity-100
+              [@media(hover:none)]:group-[.card-tapped]:opacity-100
+              transition-opacity duration-300 rounded-l-3xl"
+       aria-hidden="true"></div>
+
   <div class="p-6 flex flex-col flex-1">
     <!-- 标题区 -->
     <div class="flex items-start justify-between gap-3 mb-3">
-      <div class="min-w-0">
-        <div class="flex items-baseline gap-2 flex-wrap">
-          <span class="font-mono text-[11px] text-text-muted tabular-nums">{String(index + 1).padStart(2, '0')}</span>
-          <h3 class="font-semibold text-text text-base leading-tight">{project.name}</h3>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h3 class="font-semibold text-text text-base leading-tight
+              [@media(hover:hover)]:group-hover:text-accent
+              [@media(hover:none)]:group-[.card-tapped]:text-accent transition-colors duration-200">
+            {project.name}
+          </h3>
           {project.nameZh && (
             <span class="text-xs text-text-muted font-mono">{project.nameZh}</span>
           )}
         </div>
         {project.badges && (
-          <div class="mt-2 flex items-center gap-2 flex-wrap">
+          <div class="mt-1.5 flex items-center gap-1.5 flex-wrap">
             {project.badges.map((b) => (
-              <span class="inline-block text-[11px] font-mono text-text-muted border border-border rounded px-1.5 py-0.5">
-                {b === 'Live' ? '已部署' : b === 'Flagship' ? '主项目' : '新'}
+              <span class={`inline-block text-xs font-medium px-2 py-0.5 rounded-full
+                ${b === 'Live'    ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
+                : b === 'Flagship' ? 'bg-blue-50 text-blue-600 border border-blue-200'
+                :                   'bg-amber-50 text-amber-600 border border-amber-200'}`}>
+                {b === 'Live' ? '🟢 已部署' : b === 'Flagship' ? '⭐ 主项目' : '✨ 新'}
               </span>
             ))}
           </div>
         )}
       </div>
-      <!-- 星标徽章：0 星仅不显示数字 -->
+      <!-- 所有卡片都显示星标徽章（见 ProjectsSection.astro 脚本）：
+           0 星项目徽章照常显示，仅不显示星标数字（表示星标数为 0） -->
       <div class="flex flex-col items-end gap-1 flex-shrink-0">
-        <span data-stars-repo={githubRepo} class="flex items-center gap-1 text-xs text-text-muted">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-          </svg>
-          <span data-stars-value class={project.stars > 0 ? 'font-mono tabular-nums' : 'hidden'}>{project.stars > 0 ? project.stars : ''}</span>
+        <span data-stars-repo={githubRepo}
+              class="flex items-center gap-1 text-xs text-text-dim bg-bg-elevated px-2 py-1 rounded-lg">
+          <!-- 星标图标：与"主项目"徽章一致的 ⭐ 表情（用户指定视觉） -->
+          <span aria-hidden="true">⭐</span>
+          <span data-stars-value class={project.stars > 0 ? '' : 'hidden'}>{project.stars > 0 ? project.stars : ''}</span>
         </span>
-        <span data-stars-updated
-              class="empty:hidden font-mono text-[10px] text-text-muted leading-none mt-0.5 tabular-nums"></span>
+        <!-- 更新时间戳由客户端脚本在取到实时数据后插入（分钟精度） -->
       </div>
     </div>
 
-    <!-- 短描述 -->
-    <p class="text-sm text-text-secondary leading-relaxed mb-3">{project.description}</p>
+    <!-- 短描述（副标题：比项目名略小的斜体，增强显示度） -->
+    <p class="text-sm italic text-text-muted leading-relaxed mb-3">{project.description}</p>
 
-    <div class="h-px bg-border mb-3" aria-hidden="true"></div>
+    <!-- 副标题与正文之间的细分隔线 -->
+    <div class="h-px bg-border/60 mb-3" aria-hidden="true"></div>
 
-    <!-- 正文 -->
+    <!-- 简短描述 -->
     <p class="text-sm text-text-muted leading-relaxed flex-1 mb-4">{project.longDesc}</p>
 
     <!-- 技术标签 -->
@@ -59,17 +79,17 @@ const githubRepo = project.githubUrl.replace(/^https:\/\/github\.com\//, '');
     <!-- 底部：语言 + 链接 -->
     <div class="flex items-center justify-between pt-4 border-t border-border">
       <div class="flex items-center gap-1.5">
-        <span class="w-2 h-2 rounded-full" style={`background:${project.langColor}`} aria-hidden="true"></span>
-        <span class="text-xs text-text-muted font-mono">{project.lang}</span>
+        <span class="w-2.5 h-2.5 rounded-full" style={`background:${project.langColor}`} aria-hidden="true"></span>
+        <span class="text-xs text-text-dim font-mono">{project.lang}</span>
       </div>
       <div class="flex items-center gap-3">
         {project.liveUrl && (
           <a href={project.liveUrl} target="_blank" rel="noopener noreferrer"
-             class="text-xs font-medium text-text-secondary hover:text-text transition-colors duration-150"
+             class="text-xs font-medium text-emerald-600 hover:text-emerald-500 transition-colors duration-150"
              aria-label={`${project.name} 在线演示`}>在线体验 ↗</a>
         )}
         <a href={project.githubUrl} target="_blank" rel="noopener noreferrer"
-           class="text-xs font-medium text-text-secondary hover:text-text transition-colors duration-150"
+           class="text-xs font-medium text-text-muted hover:text-accent transition-colors duration-150"
            aria-label={`${project.name} GitHub 仓库`}>GitHub ↗</a>
       </div>
     </div>

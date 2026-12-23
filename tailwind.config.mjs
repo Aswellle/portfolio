@@ -12,46 +12,63 @@ export default {
     extend: {
       colors: {
         bg: {
-          DEFAULT: '#F7F4EE',
-          surface: '#FDFBF7',
-          elevated: '#EFE9DF',
-          muted: '#E7DFD2',
+          DEFAULT: '#F5F5F7',
+          surface: '#FFFFFF',
+          elevated: '#F0F0F5',
+          muted: '#EBEBF0',
         },
         accent: {
-          DEFAULT: '#B45309',
-          hover: '#92400E',
-          muted: 'rgba(180,83,9,0.10)',
+          DEFAULT: '#2563EB',
+          purple: '#7C3AED',
+          light: '#3B82F6',
+          muted: 'rgba(37,99,235,0.08)',
         },
         border: {
-          DEFAULT: '#DED5C6',
-          strong: '#C9BEAB',
+          DEFAULT: '#E4E4E7',
+          strong: '#D1D1D6',
         },
         text: {
-          DEFAULT: '#1F1B16',
-          secondary: '#5E554A',
-          muted: '#6E655A',
-          dim: '#8A8072',
+          DEFAULT: '#1D1D1F',
+          secondary: '#3F3F46',
+          muted: '#71717A',
+          dim: '#A1A1AA',
         },
-        positive: '#15803D',
-        negative: '#DC2626',
       },
       fontFamily: {
-        sans: ['"Noto Sans SC"', 'system-ui', 'sans-serif'],
+        sans: ['"Noto Sans SC"', 'Inter', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
-      boxShadow: {
-        card: '0 1px 2px rgba(31,27,22,0.04)',
+      borderRadius: {
+        '2xl': '16px',
+        '3xl': '24px',
       },
-      transitionTimingFunction: {
-        DEFAULT: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      boxShadow: {
+        card: '0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04)',
+        'card-hover': '0 4px 12px rgba(0,0,0,0.10), 0 12px 32px rgba(0,0,0,0.06)',
+        'accent-glow': '0 0 32px rgba(37,99,235,0.15)',
       },
       animation: {
-        'fade-up': 'fadeUp 0.4s cubic-bezier(0.22,1,0.36,1) both',
+        'fade-up': 'fadeUp 0.55s cubic-bezier(0.16,1,0.3,1) both',
+        'scale-in': 'scaleIn 0.4s cubic-bezier(0.16,1,0.3,1) both',
+        'float': 'float 6s ease-in-out infinite',
+        'gradient-x': 'gradientX 8s ease infinite',
       },
       keyframes: {
         fadeUp: {
-          '0%': { opacity: '0', transform: 'translateY(8px)' },
+          '0%': { opacity: '0', transform: 'translateY(20px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        scaleIn: {
+          '0%': { opacity: '0', transform: 'scale(0.95)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        float: {
+          '0%,100%': { transform: 'translateY(0px)' },
+          '50%': { transform: 'translateY(-10px)' },
+        },
+        gradientX: {
+          '0%,100%': { backgroundPosition: '0% 50%' },
+          '50%': { backgroundPosition: '100% 50%' },
         },
       },
     },
