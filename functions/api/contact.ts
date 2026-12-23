@@ -10,6 +10,12 @@
 //   CLOUDFLARE_EMAIL_API_TOKEN   API Token，权限：Account > Email Sending > Edit
 //   CONTACT_FROM_EMAIL           发件地址，必须属于已在 Email Service 中 Onboard 的域名
 //   CONTACT_TO_EMAIL             收件地址（默认 wellerlee0820@gmail.com）
+//
+// 若 Cloudflare Email Service 尚未配置（账户下没有接入 Cloudflare DNS 的域名时无法使用），
+// 可改用 Resend 作为兜底：只需设置 RESEND_API_KEY（免费版每天 100 封，未验证域名时
+// 发件人用 onboarding@resend.dev，仅能投递到注册 Resend 的邮箱，即默认收件地址）。
+//   RESEND_API_KEY                Resend API Key（可选兜底）
+//   RESEND_FROM_EMAIL             可选，默认 Portfolio Contact <onboarding@resend.dev>
 
 interface Env {
   PUBLIC_SUPABASE_URL?: string;
@@ -20,6 +26,8 @@ interface Env {
   CLOUDFLARE_EMAIL_API_TOKEN?: string;
   CONTACT_FROM_EMAIL?: string;
   CONTACT_TO_EMAIL?: string;
+  RESEND_API_KEY?: string;
+  RESEND_FROM_EMAIL?: string;
 }
 
 const DEFAULT_NOTIFY_TO = 'wellerlee0820@gmail.com';
@@ -100,48 +108,68 @@ async function sendNotificationEmail(
   env: Env,
   data: { name: string; email: string; message: string }
 ): Promise<boolean> {
+  const to = env.CONTACT_TO_EMAIL?.trim() || DEFAULT_NOTIFY_TO;
+  const time = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
+  const subject = `[作品集联系] ${data.name}`.replace(/[\r\n]+/g, ' ').slice(0, 180);
+  const text = buildEmailText({ ...data, time });
+  const html = buildEmailHtml({ ...data, time });
+
   const accountId = env.CLOUDFLARE_ACCOUNT_ID?.trim();
   const apiToken = env.CLOUDFLARE_EMAIL_API_TOKEN?.trim();
-  const from = env.CONTACT_FROM_EMAIL?.trim();
-  const to = env.CONTACT_TO_EMAIL?.trim() || DEFAULT_NOTIFY_TO;
+  const cfFrom = env.CONTACT_FROM_EMAIL?.trim();
 
-  if (!accountId || !apiToken || !from) {
-    console.warn('[contact] email notification skipped: CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_EMAIL_API_TOKEN / CONTACT_FROM_EMAIL not configured');
-    return false;
-  }
-
-  const time = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
-  const payload = {
-    to,
-    from,
-    reply_to: data.email,
-    subject: `[作品集联系] ${data.name}`.replace(/[\r\n]+/g, ' ').slice(0, 180),
-    text: buildEmailText({ ...data, time }),
-    html: buildEmailHtml({ ...data, time }),
-  };
-
-  try {
-    const res = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/email/sending/send`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
+  // 主通道：Cloudflare Email Service（需要已 Onboard 的 Cloudflare DNS 域名）
+  if (accountId && apiToken && cfFrom) {
+    try {
+      const res = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/email/sending/send`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ to, from: cfFrom, reply_to: data.email, subject, text, html }),
+        }
+      );
+      const result = await res.json().catch(() => null) as { success?: boolean; errors?: unknown } | null;
+      if (!res.ok || result?.success === false) {
+        console.error('[contact] Cloudflare email notification failed', res.status, JSON.stringify(result?.errors ?? null));
+        return false;
       }
-    );
-    const result = await res.json().catch(() => null) as { success?: boolean; errors?: unknown } | null;
-    if (!res.ok || result?.success === false) {
-      console.error('[contact] email notification failed', res.status, JSON.stringify(result?.errors ?? null));
+      return true;
+    } catch (err) {
+      console.error('[contact] Cloudflare email notification error', err);
       return false;
     }
-    return true;
-  } catch (err) {
-    console.error('[contact] email notification error', err);
-    return false;
   }
+
+  // 兜底通道：Resend（无需域名；免费版 onboarding@resend.dev 仅能发往注册邮箱）
+  const resendKey = env.RESEND_API_KEY?.trim();
+  if (resendKey) {
+    const resendFrom = env.RESEND_FROM_EMAIL?.trim() || 'Portfolio Contact <onboarding@resend.dev>';
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ from: resendFrom, to, reply_to: data.email, subject, html, text }),
+      });
+      if (!res.ok) {
+        console.error('[contact] Resend notification failed', res.status, await res.text().catch(() => ''));
+        return false;
+      }
+      return true;
+    } catch (err) {
+      console.error('[contact] Resend notification error', err);
+      return false;
+    }
+  }
+
+  console.warn('[contact] email notification skipped: configure Cloudflare Email Service (CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_EMAIL_API_TOKEN / CONTACT_FROM_EMAIL) or RESEND_API_KEY');
+  return false;
 }
 
 export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
