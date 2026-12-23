@@ -1,13 +1,9 @@
 import { useState } from 'react';
-import { createClient } from '@supabase/supabase-js';
-
-const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
 export default function ContactForm() {
-  const [form, setForm] = useState({ name: '', email: '', message: '' });
+  const [form, setForm] = useState({ name: '', email: '', message: '', company: '' });
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState('');
 
@@ -17,43 +13,40 @@ export default function ContactForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabaseUrl || !supabaseAnonKey) {
-      setStatus('error');
-      setError('联系表单暂未配置，请直接通过 GitHub 联系我。');
-      return;
-    }
     setStatus('loading');
     setError('');
-    // Without this, createClient() derives its localStorage key from the
-    // Supabase project URL alone, so it's identical to the admin app's key.
-    // Anyone who has ever logged into /admin in this browser would have that
-    // session picked up here and sent as the request's identity instead of
-    // the anon key — and the anon-only insert policy then rejects it (403).
-    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: { persistSession: false },
-    });
-    const payload = [{
+    const payload = {
       name: form.name.trim(),
       email: form.email.trim(),
       message: form.message.trim(),
-    }];
-    // supabase-js only auto-retries idempotent methods (GET/HEAD/OPTIONS), so a
-    // transient network drop on this insert (status 0, request never reached
-    // the server) always surfaces as a failure even though nothing was wrong
-    // with the submission itself. Retry once before giving up.
+      company: form.company,
+    };
+    // 写入 Supabase 与通知邮件统一由同源 /api/contact 完成；
+    // 网络中断（请求未到达服务器）时重试一次，避免瞬时抖动导致提交失败。
     for (let attempt = 0; attempt < 2; attempt++) {
-      const { error: dbError, status } = await supabase.from('contacts').insert(payload);
-      if (!dbError) {
-        setStatus('success');
-        setForm({ name: '', email: '', message: '' });
-        return;
-      }
-      if (status !== 0 || attempt === 1) {
+      try {
+        const res = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          setStatus('success');
+          setForm({ name: '', email: '', message: '', company: '' });
+          return;
+        }
+        const data = await res.json().catch(() => null) as { error?: string } | null;
         setStatus('error');
-        setError('发送失败，请稍后重试或通过 GitHub 联系我。');
+        setError(data?.error || '发送失败，请稍后重试或通过 GitHub 联系我。');
         return;
+      } catch {
+        if (attempt === 1) {
+          setStatus('error');
+          setError('网络异常，请稍后重试或通过 GitHub 联系我。');
+          return;
+        }
+        await new Promise<void>((resolve) => setTimeout(resolve, 1000));
       }
-      await new Promise((resolve) => setTimeout(resolve, 1000));
     }
   };
 
@@ -103,6 +96,10 @@ export default function ContactForm() {
           onChange={handleChange} placeholder="想聊什么都可以——项目合作、技术交流、或者只是打个招呼"
           className={`${inputCls} resize-none`} />
       </div>
+      {/* 蜜罐字段：真人不可见，机器人填写后服务端静默丢弃 */}
+      <input type="text" name="company" value={form.company} onChange={handleChange}
+        tabIndex={-1} autoComplete="off" aria-hidden="true"
+        className="hidden" />
       {error && <p className="text-sm text-red-500">{error}</p>}
       <button type="submit" disabled={status === 'loading'}
         className="w-full py-3 rounded-xl text-sm font-semibold text-white
