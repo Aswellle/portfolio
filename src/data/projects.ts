@@ -70,8 +70,8 @@ export const projects: Project[] = [
   {
     id: 'instadownloader',
     name: 'InstaDownloader',
-    description: 'Instagram 媒体存档器——帖子、轮播图、Reels 与主页全部归档到本地硬盘',
-    longDesc: '粘贴链接 → 预览多图 → 批量下载 → 永久归档，全程本地完成，无需登录，匿名优先：公开内容绝不携带账号 Cookie。Electron 44 + React 19 桌面应用配零依赖 Python Worker，公开 embed 多层回退解析；下载引擎支持 1–6 并发、断点续传与失败退避重试，文件按 用户名/日期/类型 自动归档；全屏媒体库可缩略图检索与批量下载，图片本地缓存让 CDN 链接过期后依然可见。Windows / macOS / Linux，内置 Python 运行时，安装包开箱即用。',
+    description: '本地优先的 Instagram 媒体归档工具',
+    longDesc: 'Instagram 媒体存档器——下载帖子、轮播图、Reels 及个人资料至您自己的硬盘。无需登录，应用内浏览，批量下载。设计上以匿名优先。Instagram media archiver — download posts, carousels, Reels & profiles to your own disk. No login required, in-app browsing, batch downloads. Anonymous-first by design.',
     tags: ['Electron 44', 'React 19', 'Zustand', 'Tailwind v4', 'Python'],
     lang: 'TypeScript',
     langColor: '#3178C6',
